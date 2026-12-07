@@ -1,0 +1,16 @@
+name: Prism Always-On Background & Weekly Story
+on:
+  schedule:
+    - cron: '30 14 * * 0'
+  workflow_dispatch:
+jobs:
+  prism-autonomous-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Prism Background Agent & Weekly Story Writer
+        run: echo "Prism Always-On Cron ready"
+        
