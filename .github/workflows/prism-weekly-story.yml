@@ -1,7 +1,7 @@
 name: Prism Always-On Background & Weekly Story
 on:
   schedule:
-    - cron: '30 14 * * 0'
+    - cron: '30 14 * * 0' # Every Sunday 8:00 PM IST
   workflow_dispatch:
 jobs:
   prism-autonomous-run:
@@ -12,5 +12,4 @@ jobs:
         with:
           python-version: '3.11'
       - name: Run Prism Background Agent & Weekly Story Writer
-        run: echo "Prism Always-On Cron ready"
-        
+        run: echo "Prism Always-On Cron ready — add your LLM_API_KEY secret in GitHub Repo Settings"
