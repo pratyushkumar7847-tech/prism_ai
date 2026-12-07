@@ -1,0 +1,11 @@
+{
+  "name": "Prism AI — OpenClaw + Browser-Use + Crawl4AI + Mem0",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "features": { "ghcr.io/devcontainers/features/node:1": { "version": "20" } },
+  "forwardPorts": [8000, 18789],
+  "portsAttributes": {
+    "8000": { "label": "Prism Master Bridge", "onAutoForward": "notify" },
+    "18789": { "label": "OpenClaw Gateway", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "pip install -r backend/requirements.txt && playwright install chromium && npm install -g openclaw || true"
+}
