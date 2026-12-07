@@ -2461,6 +2461,10 @@
               if (d && d.reply) liveReply = escapeHtml(d.reply);
             } catch (err) {}
           }
+          if (!liveReply && !wantsLiveBrowser) {
+            const directAns = await callDirectLLM(userText);
+            if (directAns) liveReply = escapeHtml(directAns).replace(/\n/g, '<br>');
+          }
 
           const replyText = liveReply
             ? liveReply
@@ -3889,26 +3893,53 @@
 
       const writeEpBtn = document.getElementById('write-next-ep-btn');
       if (writeEpBtn) {
-        writeEpBtn.addEventListener('click', () => {
+        writeEpBtn.addEventListener('click', async () => {
           const nextNum = storyEpisodes.length + 1;
           const world = document.getElementById('story-world-type').value;
           const series = document.getElementById('story-title-input').value.trim() || 'Untitled Series';
           const chars = document.getElementById('story-chars-input').value.trim();
+          const rules = (document.getElementById('story-rules-input')?.value || '').trim();
+          const origLabel = writeEpBtn.textContent;
+          writeEpBtn.disabled = true;
+          writeEpBtn.textContent = 'Writing Episode...';
+          let epBody = '';
+          if (state.codespaceUrl) {
+            try {
+              const r = await fetch(state.codespaceUrl + '/api/story/write', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  series_title: series, world_type: world, characters: chars, rules,
+                  episode_number: nextNum, model: state.model,
+                  github_token: state.apiKeys.github || null,
+                  openrouter_key: state.apiKeys.openrouter || null
+                })
+              });
+              const d = await r.json();
+              if (d && d.episode_text) epBody = d.episode_text;
+            } catch (e) {}
+          }
+          if (!epBody) {
+            const sys = "You are a master serialized Anime/Donghua web-novel author. Write vivid, sensory, character-driven scenes with sharp tactical combat and natural dialogue, never robotic bullet summaries. End on a strong cliffhanger.";
+            const prompt = `Write Episode ${nextNum} of "${series}" (${world}). Characters: ${chars}. Canon/Rules: ${rules}. Language: Hindi/Hinglish.`;
+            epBody = await callDirectLLM(prompt, sys);
+          }
+          if (!epBody) {
+            epBody = `[Canon Continuity: Episode ${nextNum - 1} से आगे]\n\nकिरदार: ${chars}\n\n(लाइव एपिसोड जनरेट करने के लिए Settings -> API & Models में कोई API Key जोड़ें या Codespaces कनेक्ट करें।)`;
+          }
           const newEp = {
             ep: nextNum,
-            title: `Episode ${nextNum}: ${series} — Awakening Arc`,
+            title: `Episode ${nextNum}: ${series}`,
             world,
             date: 'Generated just now',
-            body: `[Canon Continuity: Episode ${nextNum - 1} से आगे]
-
-किरदार: ${chars}
-
-रात के सन्नाटे में दूसरी सील की ऊर्जा पूरे मैदान में फैल गई। पिछले एपिसोड के रहस्य का जवाब अब सामने था—दुश्मन की छायाएँ चारों ओर से घेर रही थीं, लेकिन इस बार तैयारी पूरी थी। (जब आपका Codespaces / GitHub Actions LLM कनेक्ट होगा, तो यह बटन सीधे 2,500+ शब्दों का पूरा उपन्यास-स्तरीय एपिसोड लिखकर यहाँ सेव करेगा।)`
+            body: epBody
           };
           storyEpisodes.unshift(newEp);
           try { localStorage.setItem('prism_story_episodes', JSON.stringify(storyEpisodes)); } catch (e) {}
           renderStoryEpisodes();
-          showToast(`Episode ${nextNum} drafted!`);
+          writeEpBtn.disabled = false;
+          writeEpBtn.textContent = origLabel;
+          showToast(`Episode ${nextNum} ready!`);
         });
       }
 
