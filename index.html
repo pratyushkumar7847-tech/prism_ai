@@ -557,7 +557,7 @@
       <div id="chat-scroll" class="flex-1 overflow-y-auto px-4 sm:px-6 pt-7 pb-44">
         <div id="chat-thread" class="max-w-2xl mx-auto space-y-7">
 
-          <div class="space-y-6">
+          <div id="initial-demo-turn" class="space-y-6">
             <!-- User Bubble -->
             <div class="flex justify-end">
               <div class="bg-[#f4f4f5] text-[#111827] text-[14.5px] leading-relaxed px-4 py-2.5 rounded-2xl max-w-[85%] sm:max-w-[75%]">
@@ -2897,16 +2897,18 @@
         }
         list.innerHTML = chatHistory.map(h => `
           <div class="flex items-center justify-between gap-1 py-1 group/item">
-            <button data-load-hist="${h.id}" class="flex-1 text-left truncate hover:text-neutral-900 transition">${escapeHtml(h.title)}</button>
-            <button data-del-hist="${h.id}" class="opacity-60 hover:opacity-100 text-neutral-400 hover:text-neutral-900 px-1">&times;</button>
+            <button type="button" data-load-hist="${h.id}" class="flex-1 text-left truncate hover:text-neutral-900 transition">${escapeHtml(h.title)}</button>
+            <button type="button" data-del-hist="${h.id}" class="text-neutral-400 hover:text-rose-600 px-1.5 py-0.5 rounded" title="Delete chat">&times;</button>
           </div>
-        `).join('');
+        `).join('') + `<button type="button" id="clear-all-hist-btn" class="mt-1 text-[11px] text-rose-500 hover:text-rose-700 underline">Clear all history</button>`;
 
         list.querySelectorAll('[data-load-hist]').forEach(btn => {
           btn.addEventListener('click', () => {
             const h = chatHistory.find(x => x.id === btn.getAttribute('data-load-hist'));
             if (!h) return;
             switchView('home');
+            const demo = document.getElementById('initial-demo-turn');
+            if (demo) demo.classList.add('hidden');
             dynamicTurns.innerHTML = h.html || '';
             if (window.lucide) lucide.createIcons();
             showToast(`Loaded: ${h.title}`);
@@ -2914,12 +2916,24 @@
           });
         });
         list.querySelectorAll('[data-del-hist]').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
             chatHistory = chatHistory.filter(x => x.id !== btn.getAttribute('data-del-hist'));
             saveHistoryStore();
             renderSidebarHistory();
+            showToast('Deleted from history');
           });
         });
+        const clearAllH = document.getElementById('clear-all-hist-btn');
+        if (clearAllH) {
+          clearAllH.addEventListener('click', (e) => {
+            e.stopPropagation();
+            chatHistory = [];
+            saveHistoryStore();
+            renderSidebarHistory();
+            showToast('History cleared');
+          });
+        }
       }
 
       document.getElementById('new-chat-btn').addEventListener('click', () => {
@@ -2933,13 +2947,16 @@
           saveHistoryStore();
           renderSidebarHistory();
         }
+        const demo = document.getElementById('initial-demo-turn');
+        if (demo) demo.classList.add('hidden');
         currentSessionMessages = [];
         dynamicTurns.innerHTML = '';
         state.chatAttachments = [];
         renderChatAttachments();
         switchView('home');
+        if (isMobile()) closeMobileSidebar();
         promptInput.focus();
-        showToast('Started new chat');
+        showToast('New chat ready');
       });
       document.querySelectorAll('.effort-opt').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3331,8 +3348,13 @@
       const deleteChatsBtn = document.getElementById('delete-all-chats-btn');
       if (deleteChatsBtn) {
         deleteChatsBtn.addEventListener('click', () => {
+          const demo = document.getElementById('initial-demo-turn');
+          if (demo) demo.classList.add('hidden');
           dynamicTurns.innerHTML = '';
-          showToast('All session chats deleted');
+          chatHistory = [];
+          saveHistoryStore();
+          renderSidebarHistory();
+          showToast('All chats & history deleted');
         });
       }
 
