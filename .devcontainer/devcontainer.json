@@ -1,5 +1,5 @@
 {
-  "name": "Prism AI \u2014 OpenClaw + Browser-Use + Crawl4AI + Mem0",
+  "name": "Prism AI \u2014 OpenClaw + Browser-Use + Story Studio",
   "image": "mcr.microsoft.com/devcontainers/python:3.11",
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
@@ -20,5 +20,5 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "pip install -r backend/requirements.txt && playwright install chromium && npm install -g openclaw || true"
+  "postCreateCommand": "pip install -q fastapi uvicorn pydantic httpx python-dotenv openai"
 }
